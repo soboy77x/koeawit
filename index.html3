@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบริหารจัดการข้อมูลครูและการประเมิน | โรงเรียนท่าบ่อ</title>
+    
+    <!-- Google Font: Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Google Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#a855f7',
+                        accent: '#f472b6',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Compact UI Scaling & Smooth Scrolling */
+        html {
+            font-size: 13.5px; /* ปรับขนาดตัวอักษรให้กะทัดรัดเล็กลงกว่าค่าเริ่มต้นปกติ */
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* Gradient Themes */
+        .bg-sidebar-gradient {
+            background: linear-gradient(180deg, #4f46e5 0%, #7c3aed 52%, #db2777 100%);
+        }
+
+        .bg-topbar-gradient {
+            background: linear-gradient(90deg, #4338ca 0%, #6d28d9 55%, #be185d 100%);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Smooth Layout Transitions */
+        .layout-transition {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Page Fade Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        /* Sidebar Collapsed State Styles (Desktop) */
+        .sidebar-collapsed .nav-text,
+        .sidebar-collapsed .brand-text {
+            display: none !important;
+        }
+        .sidebar-collapsed .nav-item {
+            justify-content: center;
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+        }
+        .sidebar-collapsed .nav-icon {
+            font-size: 1.65rem !important;
+            margin-right: 0 !important;
+        }
+        .sidebar-collapsed .logo-img {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+        .sidebar-collapsed .brand-container {
+            padding: 1rem 0.5rem;
+        }
+
+        /* Form Element High Contrast */
+        input, select, textarea {
+            color: #0f172a !important;
+            background-color: #ffffff !important;
+        }
+        input::placeholder, textarea::placeholder {
+            color: #94a3b8 !important;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Mobile Backdrop Overlay -->
+    <div id="mobileOverlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden backdrop-blur-xs transition-opacity" onclick="toggleMobileSidebar()"></div>
+
+    <!-- Sidebar (FIXED ALWAYS on md+ to prevent unwanted gaps) -->
+    <aside id="sidebar" class="fixed top-0 left-0 h-screen z-40 w-64 bg-sidebar-gradient text-white shadow-xl flex flex-col layout-transition -translate-x-full md:translate-x-0">
+        
+        <!-- Logo & System Name (Centered Top & Next Line Centered) -->
+        <div class="brand-container flex flex-col items-center justify-center px-4 py-5 border-b border-white/15 layout-transition">
+            <div class="bg-white/95 rounded-2xl p-1.5 shadow-md mb-2.5 flex items-center justify-center">
+                <img src="https://lh7-us.googleusercontent.com/sitesv-images-rt/APXyLQcAgIkANUrdFZ4XhMYb5osEK1xCik8vmaP9D1HbWtEUXU0aq_oAZfoTsmJ-71sNfoQ7vVlU4BoURK7yGxR15nb0Faytd8KnKM1bU9-oS6yWXnZSoxyLM0Rx4SJnagmdnxf0VQ19GM4Uz5uTiIrTsaR-0BJhibSyaFvzABuSIDX49B_080tAl30R5sR7TI901DV5uD4RToAxZWeYyFI1uDJQAuR26Qz3rmStPfjQZ2w=w1280"
+                     alt="โลโก้โรงเรียนท่าบ่อ"
+                     onerror="this.src='https://placehold.co/120x120/ffffff/4f46e5?text=TB'"
+                     class="logo-img w-14 h-14 object-contain layout-transition rounded-xl">
+            </div>
+            <div class="brand-text text-center">
+                <h1 class="font-bold text-sm tracking-wide leading-tight text-white">ระบบประเมินและข้อมูลครู</h1>
+                <p class="text-[11px] text-white/80 mt-0.5">กลุ่มบริหารวิชาการ รร.ท่าบ่อ</p>
+            </div>
+        </div>
+
+        <!-- Navigation Menu (1 Menu : 1 Material Icon) -->
+        <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1.5">
+            <button onclick="switchPage('dashboard')" data-page="dashboard" class="nav-item w-full flex items-center px-3.5 py-2.5 rounded-xl text-left text-white/90 hover:bg-white/15 hover:text-white transition-all duration-200 bg-white/20 shadow-sm font-medium">
+                <span class="material-icons nav-icon mr-3 text-xl">dashboard</span>
+                <span class="nav-text truncate">Dashboard</span>
+            </button>
+
+            <button onclick="switchPage('admin')" data-page="admin" class="nav-item w-full flex items-center px-3.5 py-2.5 rounded-xl text-left text-white/85 hover:bg-white/15 hover:text-white transition-all duration-200 font-normal">
+                <span class="material-icons nav-icon mr-3 text-xl">admin_panel_settings</span>
+                <span class="nav-text truncate">จัดการข้อมูลผู้ดูแลระบบ</span>
+            </button>
+
+            <button onclick="switchPage('teachers')" data-page="teachers" class="nav-item w-full flex items-center px-3.5 py-2.5 rounded-xl text-left text-white/85 hover:bg-white/15 hover:text-white transition-all duration-200 font-normal">
+                <span class="material-icons nav-icon mr-3 text-xl">school</span>
+                <span class="nav-text truncate">จัดการข้อมูลครู</span>
+            </button>
+
+            <button onclick="switchPage('evaluations')" data-page="evaluations" class="nav-item w-full flex items-center px-3.5 py-2.5 rounded-xl text-left text-white/85 hover:bg-white/15 hover:text-white transition-all duration-200 font-normal">
+                <span class="material-icons nav-icon mr-3 text-xl">fact_check</span>
+                <span class="nav-text truncate">ข้อมูลการประเมิน</span>
+            </button>
+
+            <button onclick="switchPage('forms')" data-page="forms" class="nav-item w-full flex items-center px-3.5 py-2.5 rounded-xl text-left text-white/85 hover:bg-white/15 hover:text-white transition-all duration-200 font-normal">
+                <span class="material-icons nav-icon mr-3 text-xl">settings</span>
+                <span class="nav-text truncate">แบบฟอร์มตั้งค่า/รายงาน</span>
+            </button>
+        </nav>
+
+        <!-- Sidebar Bottom Info -->
+        <div class="nav-text px-4 py-3 border-t border-white/15 text-[11px] text-white/75 flex items-center justify-between">
+            <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                เชื่อมต่อ GAS JSONP
+            </span>
+            <span class="font-medium">v2.6</span>
+        </div>
+    </aside>
+
+    <!-- Main Wrapper (Uses margin-left on md+ to sit flush against fixed sidebar) -->
+    <div id="mainWrapper" class="min-h-screen flex flex-col md:ml-64 layout-transition">
+        
+        <!-- Top Bar -->
+        <header id="topbar" class="sticky top-0 z-20 h-16 bg-topbar-gradient text-white shadow-md px-4 md:px-6 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- Hamburger Toggle Button -->
+                <button onclick="handleHamburgerClick()" aria-label="เปิดปิดเมนู" class="p-2 rounded-xl hover:bg-white/15 active:scale-95 transition-all flex items-center justify-center">
+                    <span class="material-icons text-2xl">menu</span>
+                </button>
+                <div>
+                    <h2 id="pageTitle" class="font-semibold text-base md:text-lg leading-tight">Dashboard</h2>
+                    <p id="pageSubtitle" class="text-[11px] text-white/80 hidden sm:block">ภาพรวมข้อมูลครูและผลการประเมิน กลุ่มบริหารวิชาการ</p>
+                </div>
+            </div>
+
+            <!-- Right User Profile & Dropdown -->
+            <div class="relative">
+                <button onclick="toggleUserDropdown()" id="userDropdownBtn" class="flex items-center gap-2.5 bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full transition-all border border-white/20">
+                    <span class="w-8 h-8 rounded-full bg-white text-indigo-700 flex items-center justify-center shadow-sm">
+                        <span class="material-icons text-lg">person</span>
+                    </span>
+                    <div class="text-left hidden sm:block pr-1">
+                        <p class="text-xs font-semibold leading-none" id="currentUserName">อ.สมชาย ใจดี</p>
+                        <p class="text-[10px] text-white/80 mt-0.5">ผู้ดูแลระบบ</p>
+                    </div>
+                    <span class="material-icons text-sm">expand_more</span>
+                </button>
+
+                <!-- Dropdown Menu -->
+                <div id="userDropdownMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-50 text-slate-700 animate-fade-in">
+                    <div class="px-4 py-2 border-b border-slate-100 sm:hidden">
+                        <p class="text-xs font-semibold text-slate-800">อ.สมชาย ใจดี</p>
+                        <p class="text-[10px] text-slate-500">ผู้ดูแลระบบ</p>
+                    </div>
+                    <button onclick="openProfileModal()" class="w-full px-4 py-2 text-left text-xs hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2 transition-colors">
+                        <span class="material-icons text-base text-indigo-500">manage_accounts</span>
+                        แก้ไขโปรไฟล์
+                    </button>
+                    <button onclick="handleLogout()" class="w-full px-4 py-2 text-left text-xs hover:bg-rose-50 hover:text-rose-600 flex items-center gap-2 transition-colors">
+                        <span class="material-icons text-base text-rose-500">logout</span>
+                        ออกจากระบบ
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <main class="flex-1 p-4 md:p-6 w-full max-w-full">
+            
+            <!-- ==================== PAGE 1: DASHBOARD ==================== -->
+            <section id="page-dashboard" class="page-section space-y-5 animate-fade-in">
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 hover:shadow-md transition-all flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">จำนวนครูทั้งหมด</p>
+                            <h3 id="kpiTeachers" class="text-2xl font-bold text-slate-800 mt-1">20</h3>
+                            <p class="text-[11px] text-emerald-600 mt-1 flex items-center gap-0.5">
+                                <span class="material-icons text-xs">trending_up</span> ปฏิบัติงานปกติ 100%
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <span class="material-icons text-2xl">groups</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 hover:shadow-md transition-all flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">ผู้ดูแลระบบ (Admin)</p>
+                            <h3 id="kpiAdmins" class="text-2xl font-bold text-slate-800 mt-1">20</h3>
+                            <p class="text-[11px] text-indigo-600 mt-1 flex items-center gap-0.5">
+                                <span class="material-icons text-xs">verified_user</span> สิทธิ์การใช้งานพร้อม
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                            <span class="material-icons text-2xl">admin_panel_settings</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 hover:shadow-md transition-all flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">รายการประเมินทั้งหมด</p>
+                            <h3 id="kpiEvaluations" class="text-2xl font-bold text-slate-800 mt-1">20</h3>
+                            <p class="text-[11px] text-pink-600 mt-1 flex items-center gap-0.5">
+                                <span class="material-icons text-xs">assignment_turned_in</span> ภาคเรียนที่ 2/2569
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center">
+                            <span class="material-icons text-2xl">fact_check</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 hover:shadow-md transition-all flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">คะแนนประเมินเฉลี่ย</p>
+                            <h3 id="kpiAvgScore" class="text-2xl font-bold text-slate-800 mt-1">0.0</h3>
+                            <p class="text-[11px] text-amber-600 mt-1 flex items-center gap-0.5">
+                                <span class="material-icons text-xs">star</span> ระดับดีเยี่ยม
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center">
+                            <span class="material-icons text-2xl">workspace_premium</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Grid (Strictly wrapped in fixed height div h-80) -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-semibold text-sm text-slate-800">คะแนนประเมินเฉลี่ยแยกตามกลุ่มสาระการเรียนรู้</h3>
+                                <p class="text-[11px] text-slate-500">เปรียบเทียบผลการประเมินประจำปีการศึกษา 2569</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 text-[11px] font-medium">Bar Chart</span>
+                        </div>
+                        <div class="relative h-80 w-full">
+                            <canvas id="deptBarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-semibold text-sm text-slate-800">สัดส่วนผลการประเมิน</h3>
+                                <p class="text-[11px] text-slate-500">จำแนกตามระดับคุณภาพ</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600 text-[11px] font-medium">Doughnut</span>
+                        </div>
+                        <div class="relative h-80 w-full">
+                            <canvas id="evalPieChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trend Line Chart -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-semibold text-sm text-slate-800">แนวโน้มคะแนนการประเมินรายเดือน</h3>
+                            <p class="text-[11px] text-slate-500">ติดตามพัฒนาการตลอด 6 เดือนล่าสุด</p>
+                        </div>
+                        <button onclick="renderDashboardCharts()" class="text-xs px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1 transition-colors">
+                            <span class="material-icons text-sm">refresh</span> รีเฟรชกราฟ
+                        </button>
+                    </div>
+                    <div class="relative h-80 w-full">
+                        <canvas id="trendLineChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== PAGE 2: ADMIN MANAGEMENT ==================== -->
+            <section id="page-admin" class="page-section hidden space-y-4 animate-fade-in">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 p-4 md:p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="font-semibold text-base text-slate-800 flex items-center gap-2">
+                                <span class="material-icons text-purple-600">admin_panel_settings</span>
+                                จัดการข้อมูลผู้ดูแลระบบ (Admin)
+                            </h3>
+                            <p class="text-xs text-slate-500">เพิ่ม แก้ไข ลบ และค้นหาข้อมูลผู้ดูแลระบบ พร้อมบันทึกลง Google Sheets</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="syncFromSheet('Admin')" class="px-3.5 py-2 rounded-xl border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 text-xs font-medium flex items-center gap-1.5 transition-all">
+                                <span class="material-icons text-base">cloud_download</span> ดึงจากชีต
+                            </button>
+                            <button onclick="openCrudModal('admin', 'add')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-medium shadow-sm flex items-center gap-1.5 transition-all">
+                                <span class="material-icons text-base">add</span> เพิ่มผู้ดูแลระบบ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mb-4">
+                        <div class="relative w-full sm:w-80">
+                            <span class="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+                            <input type="text" id="search-admin" oninput="handleSearch('admin', this.value)" placeholder="ค้นหารหัส, ชื่อ, อีเมล, สิทธิ์..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-xs transition-all">
+                        </div>
+                        <div class="text-xs text-slate-500" id="showing-admin">Showing 1 to 10 of 20 entries</div>
+                    </div>
+
+                    <!-- Responsive Table -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 text-slate-700 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
+                                <tr>
+                                    <th onclick="handleSort('admin', 'id')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">รหัส <span class="material-icons text-xs text-slate-400" id="sort-admin-id">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('admin', 'name')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">ชื่อ-นามสกุล <span class="material-icons text-xs text-slate-400" id="sort-admin-name">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('admin', 'email')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">อีเมล <span class="material-icons text-xs text-slate-400" id="sort-admin-email">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('admin', 'role')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">ระดับสิทธิ์ <span class="material-icons text-xs text-slate-400" id="sort-admin-role">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('admin', 'status')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">สถานะ <span class="material-icons text-xs text-slate-400" id="sort-admin-status">unfold_more</span></div>
+                                    </th>
+                                    <th class="px-4 py-3 text-center whitespace-nowrap">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-admin" class="divide-y divide-slate-100 text-xs text-slate-700 bg-white"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div id="pagination-admin" class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3"></div>
+                </div>
+            </section>
+
+            <!-- ==================== PAGE 3: TEACHERS MANAGEMENT ==================== -->
+            <section id="page-teachers" class="page-section hidden space-y-4 animate-fade-in">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 p-4 md:p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="font-semibold text-base text-slate-800 flex items-center gap-2">
+                                <span class="material-icons text-indigo-600">school</span>
+                                จัดการข้อมูลครู (Teachers)
+                            </h3>
+                            <p class="text-xs text-slate-500">ทะเบียนข้อมูลบุคลากรครู กลุ่มสาระการเรียนรู้ และตำแหน่งวิทยฐานะ</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="syncFromSheet('Teachers')" class="px-3.5 py-2 rounded-xl border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 text-xs font-medium flex items-center gap-1.5 transition-all">
+                                <span class="material-icons text-base">cloud_download</span> ดึงจากชีต
+                            </button>
+                            <button onclick="openCrudModal('teachers', 'add')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-medium shadow-sm flex items-center gap-1.5 transition-all">
+                                <span class="material-icons text-base">add</span> เพิ่มข้อมูลครู
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mb-4">
+                        <div class="relative w-full sm:w-80">
+                            <span class="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+                            <input type="text" id="search-teachers" oninput="handleSearch('teachers', this.value)" placeholder="ค้นหารหัสครู, ชื่อ, กลุ่มสาระ, ตำแหน่ง..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-xs transition-all">
+                        </div>
+                        <div class="text-xs text-slate-500" id="showing-teachers">Showing 1 to 10 of 20 entries</div>
+                    </div>
+
+                    <!-- Responsive Table -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 text-slate-700 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
+                                <tr>
+                                    <th onclick="handleSort('teachers', 'id')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">รหัสครู <span class="material-icons text-xs text-slate-400" id="sort-teachers-id">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('teachers', 'name')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">ชื่อ-นามสกุล <span class="material-icons text-xs text-slate-400" id="sort-teachers-name">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('teachers', 'department')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">กลุ่มสาระฯ <span class="material-icons text-xs text-slate-400" id="sort-teachers-department">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('teachers', 'position')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">ตำแหน่ง/วิทยฐานะ <span class="material-icons text-xs text-slate-400" id="sort-teachers-position">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('teachers', 'phone')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">เบอร์โทร <span class="material-icons text-xs text-slate-400" id="sort-teachers-phone">unfold_more</span></div>
+                                    </th>
+                                    <th class="px-4 py-3 text-center whitespace-nowrap">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-teachers" class="divide-y divide-slate-100 text-xs text-slate-700 bg-white"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div id="pagination-teachers" class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3"></div>
+                </div>
+            </section>
+
+            <!-- ==================== PAGE 4: EVALUATIONS MANAGEMENT ==================== -->
+            <section id="page-evaluations" class="page-section hidden space-y-4 animate-fade-in">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 p-4 md:p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="font-semibold text-base text-slate-800 flex items-center gap-2">
+                                <span class="material-icons text-pink-600">fact_check</span>
+                                บันทึกและจัดการข้อมูลการประเมิน (Evaluations)
+                            </h3>
+                            <p class="text-xs text-slate-500">ติดตามผลการประเมินการจัดการเรียนรู้และสมรรถนะครู</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="syncFromSheet('Evaluations')" class="px-3.5 py-2 rounded-xl border border-pink-200 text-pink-700 bg-pink-50 hover:bg-pink-100 text-xs font-medium flex items-center gap-1.5 transition-all">
+                                <span class="material-icons text-base">cloud_download</span> ดึงจากชีต
+                            </button>
+                            <button onclick="openCrudModal('evaluations', 'add')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white text-xs font-medium shadow-sm flex items-center gap-1.5 transition-all">
+                                <span class="material-icons text-base">add</span> เพิ่มผลประเมิน
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mb-4">
+                        <div class="relative w-full sm:w-80">
+                            <span class="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+                            <input type="text" id="search-evaluations" oninput="handleSearch('evaluations', this.value)" placeholder="ค้นหารหัส, ชื่อครู, ผู้ประเมิน, ระดับ..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 focus:border-pink-500 focus:ring-2 focus:ring-pink-200 outline-none text-xs transition-all">
+                        </div>
+                        <div class="text-xs text-slate-500" id="showing-evaluations">Showing 1 to 10 of 20 entries</div>
+                    </div>
+
+                    <!-- Responsive Table -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 text-slate-700 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
+                                <tr>
+                                    <th onclick="handleSort('evaluations', 'id')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">รหัส <span class="material-icons text-xs text-slate-400" id="sort-evaluations-id">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('evaluations', 'teacherName')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">ชื่อครูผู้รับประเมิน <span class="material-icons text-xs text-slate-400" id="sort-evaluations-teacherName">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('evaluations', 'department')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">กลุ่มสาระฯ <span class="material-icons text-xs text-slate-400" id="sort-evaluations-department">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('evaluations', 'evaluator')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">ผู้ประเมิน <span class="material-icons text-xs text-slate-400" id="sort-evaluations-evaluator">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('evaluations', 'score')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">คะแนน <span class="material-icons text-xs text-slate-400" id="sort-evaluations-score">unfold_more</span></div>
+                                    </th>
+                                    <th onclick="handleSort('evaluations', 'level')" class="px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">
+                                        <div class="flex items-center gap-1">ระดับคุณภาพ <span class="material-icons text-xs text-slate-400" id="sort-evaluations-level">unfold_more</span></div>
+                                    </th>
+                                    <th class="px-4 py-3 text-center whitespace-nowrap">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-evaluations" class="divide-y divide-slate-100 text-xs text-slate-700 bg-white"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div id="pagination-evaluations" class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3"></div>
+                </div>
+            </section>
+
+            <!-- ==================== PAGE 5: FORMS & REPORTS ==================== -->
+            <section id="page-forms" class="page-section hidden space-y-5 animate-fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- Google Sheets & Apps Script Configuration -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 p-5">
+                        <div class="flex items-center gap-2 mb-4">
+                            <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                <span class="material-icons">cloud_sync</span>
+                            </span>
+                            <div>
+                                <h3 class="font-semibold text-sm text-slate-800">ตั้งค่าการเชื่อมต่อ Google Sheets (JSONP)</h3>
+                                <p class="text-[11px] text-slate-500">กำหนด Web App URL และ Sheet ID สำหรับบันทึกข้อมูลจริง</p>
+                            </div>
+                        </div>
+
+                        <form id="gasConfigForm" onsubmit="saveGasConfig(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Google Apps Script Web App URL</label>
+                                <input type="url" id="configGasUrl" placeholder="https://script.google.com/macros/s/AKfycbx.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Google Sheet ID</label>
+                                <input type="text" id="configSheetId" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-xs">
+                            </div>
+                            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] flex items-start gap-2">
+                                <span class="material-icons text-base mt-0.5 text-amber-600">info</span>
+                                <span>ระบบใช้เทคนิค <strong>JSONP</strong> ส่งข้อมูลโดยตรงไปยัง Apps Script เพื่อหลีกเลี่ยงปัญหา CORS หากยังไม่กรอก URL ระบบจะจำลองการบันทึกข้อมูลในเครื่อง (Local State) ให้ทดลองใช้งานได้ทันที</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 transition-all">
+                                    <span class="material-icons text-base">save</span> บันทึกการตั้งค่า
+                                </button>
+                                <button type="button" onclick="testGasConnection()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1.5 transition-all">
+                                    <span class="material-icons text-base">wifi_tethering</span> ทดสอบเชื่อมต่อ
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Quick Report Export & Summary -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 p-5">
+                        <div class="flex items-center gap-2 mb-4">
+                            <span class="w-9 h-9 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center">
+                                <span class="material-icons">assessment</span>
+                            </span>
+                            <div>
+                                <h3 class="font-semibold text-sm text-slate-800">ส่งออกรายงานข้อมูล (Export CSV)</h3>
+                                <p class="text-[11px] text-slate-500">ดาวน์โหลดข้อมูลปัจจุบันในรูปแบบไฟล์ CSV รองรับภาษาไทย</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 transition-colors">
+                                <div class="flex items-center gap-3">
+                                    <span class="material-icons text-purple-600">admin_panel_settings</span>
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-800">รายงานข้อมูลผู้ดูแลระบบ (Admin)</p>
+                                        <p class="text-[11px] text-slate-500">ทั้งหมด <span id="reportCountAdmin">20</span> รายการ</p>
+                                    </div>
+                                </div>
+                                <button onclick="exportCSV('admin')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 text-xs font-medium flex items-center gap-1 transition-all">
+                                    <span class="material-icons text-sm">download</span> CSV
+                                </button>
+                            </div>
+
+                            <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 transition-colors">
+                                <div class="flex items-center gap-3">
+                                    <span class="material-icons text-indigo-600">school</span>
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-800">รายงานทะเบียนข้อมูลครู (Teachers)</p>
+                                        <p class="text-[11px] text-slate-500">ทั้งหมด <span id="reportCountTeachers">20</span> รายการ</p>
+                                    </div>
+                                </div>
+                                <button onclick="exportCSV('teachers')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 text-xs font-medium flex items-center gap-1 transition-all">
+                                    <span class="material-icons text-sm">download</span> CSV
+                                </button>
+                            </div>
+
+                            <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-pink-300 transition-colors">
+                                <div class="flex items-center gap-3">
+                                    <span class="material-icons text-pink-600">fact_check</span>
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-800">รายงานผลการประเมิน (Evaluations)</p>
+                                        <p class="text-[11px] text-slate-500">ทั้งหมด <span id="reportCountEvaluations">20</span> รายการ</p>
+                                    </div>
+                                </div>
+                                <button onclick="exportCSV('evaluations')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-pink-600 hover:text-white text-slate-700 text-xs font-medium flex items-center gap-1 transition-all">
+                                    <span class="material-icons text-sm">download</span> CSV
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white border-t border-slate-200/80 py-3.5 px-6 text-center text-xs text-slate-500">
+            © 2026 ระบบประเมินและข้อมูลครู กลุ่มบริหารวิชาการ โรงเรียนท่าบ่อ
+        </footer>
+    </div>
+
+    <!-- ==================== TAILWIND MODAL (Add / Edit) ==================== -->
+    <div id="crudModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-fade-in">
+            <div class="bg-topbar-gradient text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 id="modalTitle" class="font-semibold text-sm flex items-center gap-2">
+                    <span class="material-icons text-lg">edit_note</span> เพิ่มข้อมูล
+                </h3>
+                <button onclick="closeCrudModal()" class="p-1 rounded-lg hover:bg-white/20 transition-colors">
+                    <span class="material-icons text-lg">close</span>
+                </button>
+            </div>
+            <form id="crudForm" onsubmit="submitCrudForm(event)" class="p-5 space-y-3.5 max-h-[75vh] overflow-y-auto">
+                <div id="modalFields" class="space-y-3.5"></div>
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="closeCrudModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium transition-colors">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-medium shadow-sm flex items-center gap-1.5 transition-all">
+                        <span class="material-icons text-base">save</span> บันทึกข้อมูล
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        // ============================================================
+        // 1. CONFIGURATION & STATE
+        // ============================================================
+        let APP_CONFIG = {
+            gasUrl: localStorage.getItem('tb_gas_url') || '',     // ใส่ Web App URL ที่นี่หรือตั้งค่าในหน้า Forms
+            sheetId: localStorage.getItem('tb_sheet_id') || ''   // ใส่ Sheet ID ที่นี่หรือตั้งค่าในหน้า Forms
+        };
+
+        // Chart Instances (For destroying before re-creating to prevent memory leak)
+        let chartInstances = {
+            deptBar: null,
+            evalPie: null,
+            trendLine: null
+        };
+
+        // Sidebar State
+        let isDesktopCollapsed = false;
+
+        // Current Active Modal Context
+        let modalContext = { type: '', mode: '', editIndex: -1 };
+
+        // Departments list
+        const DEPARTMENTS = ['ภาษาไทย', 'คณิตศาสตร์', 'วิทยาศาสตร์และเทคโนโลยี', 'สังคมศึกษาฯ', 'ภาษาต่างประเทศ', 'สุขศึกษาและพลศึกษา', 'ศิลปะ', 'การงานอาชีพ'];
+
+        // Initial Mock Data (20 rows each)
+        const DB = {
+            admin: Array.from({ length: 20 }, (_, i) => ({
+                id: `ADM-${String(i + 1).padStart(3, '0')}`,
+                name: [
+                    'อ.สมชาย ใจดี', 'อ.สมหญิง รักเรียน', 'อ.วิชัย เก่งกล้า', 'อ.มาลี ศรีสุข', 'อ.ประเสริฐ มั่นคง',
+                    'อ.นภาพร สว่างจิต', 'อ.ธีรพงษ์ วงศ์สุวรรณ', 'อ.กัญญา พัฒนากุล', 'อ.สุรชัย ภักดี', 'อ.พรทิพย์ อารี',
+                    'อ.ณัฐพล เจริญรุ่ง', 'อ.ศิริพร บุญมี', 'อ.เอกชัย กล้าหาญ', 'อ.จินตนา สดใส', 'อ.อนุชา เมธา',
+                    'อ.รัตนาภรณ์ ชื่นใจ', 'อ.พงษ์ศักดิ์ ทองดี', 'อ.ปิยะนุช งามยิ่ง', 'อ.ธนากร เลิศล้ำ', 'อ.สุดารัตน์ พูลผล'
+                ][i],
+                email: `admin${i + 1}@thabo.ac.th`,
+                role: i < 3 ? 'Super Admin' : (i < 10 ? 'Admin วิชาการ' : 'Staff ผู้ช่วย'),
+                status: i % 7 === 0 ? 'ระงับชั่วคราว' : 'ใช้งานปกติ'
+            })),
+
+            teachers: Array.from({ length: 20 }, (_, i) => ({
+                id: `TCH-${String(i + 1).padStart(3, '0')}`,
+                name: [
+                    'นายกิตติศักดิ์ ภูริ', 'นางสาวอรุณี วัฒนา', 'นายปกรณ์ แสงทอง', 'นางวันเพ็ญ ใจงาม', 'นายชูชาติ ศรีจันทร์',
+                    'นางสาวดวงใจ บัวขาว', 'นายสมพงษ์ ดอนเมือง', 'นางรัชนี พรหมมา', 'นายสุวิทย์ แก้วใส', 'นางสาวกมลวรรณ สายลม',
+                    'นายวรวุฒิ ปัญญา', 'นางศศิธร จันทรา', 'นายพิทักษ์ นามวงศ์', 'นางสาวเบญจมาศ หอมหวน', 'นายอาทิตย์ รุ่งเรือง',
+                    'นางนฤมล เกษมสุข', 'นายศักดิ์ดา ยอดเยี่ยม', 'นางสาวสุภาพร มีชัย', 'นายนิคม ชัยชนะ', 'นางทิพวรรณ โชติช่วง'
+                ][i],
+                department: DEPARTMENTS[i % DEPARTMENTS.length],
+                position: ['ครู คศ.1', 'ครู คศ.2 (ชำนาญการ)', 'ครู คศ.3 (ชำนาญการพิเศษ)', 'ครูผู้ช่วย'][i % 4],
+                phone: `08${(i % 9) + 1}-${String(100 + i * 17).slice(0, 3)}-${String(4500 + i * 123).slice(0, 4)}`
+            })),
+
+            evaluations: Array.from({ length: 20 }, (_, i) => {
+                const score = [94, 88, 79, 91, 85, 76, 95, 82, 89, 73, 92, 86, 80, 96, 84, 78, 90, 87, 81, 93][i];
+                const level = score >= 90 ? 'ดีเยี่ยม' : (score >= 80 ? 'ดีมาก' : (score >= 70 ? 'ดี' : 'พอใช้'));
+                return {
+                    id: `EVL-${String(i + 1).padStart(3, '0')}`,
+                    teacherName: [
+                        'นายกิตติศักดิ์ ภูริ', 'นางสาวอรุณี วัฒนา', 'นายปกรณ์ แสงทอง', 'นางวันเพ็ญ ใจงาม', 'นายชูชาติ ศรีจันทร์',
+                        'นางสาวดวงใจ บัวขาว', 'นายสมพงษ์ ดอนเมือง', 'นางรัชนี พรหมมา', 'นายสุวิทย์ แก้วใส', 'นางสาวกมลวรรณ สายลม',
+                        'นายวรวุฒิ ปัญญา', 'นางศศิธร จันทรา', 'นายพิทักษ์ นามวงศ์', 'นางสาวเบญจมาศ หอมหวน', 'นายอาทิตย์ รุ่งเรือง',
+                        'นางนฤมล เกษมสุข', 'นายศักดิ์ดา ยอดเยี่ยม', 'นางสาวสุภาพร มีชัย', 'นายนิคม ชัยชนะ', 'นางทิพวรรณ โชติช่วง'
+                    ][i],
+                    department: DEPARTMENTS[i % DEPARTMENTS.length],
+                    evaluator: i % 2 === 0 ? 'ผอ.ธนวัฒน์ บริหารดี' : 'รองฯ สุภาวดี วิชาการ',
+                    score: score,
+                    level: level,
+                    note: 'จัดการเรียนรู้แบบ Active Learning ได้ดี'
+                };
+            })
+        };
+
+        // Table State (Search, Sort, Pagination)
+        const tableState = {
+            admin: { search: '', sortCol: 'id', sortDir: 'asc', page: 1, perPage: 10 },
+            teachers: { search: '', sortCol: 'id', sortDir: 'asc', page: 1, perPage: 10 },
+            evaluations: { search: '', sortCol: 'id', sortDir: 'asc', page: 1, perPage: 10 }
+        };
+
+        // ============================================================
+        // 2. INITIALIZATION
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('configGasUrl').value = APP_CONFIG.gasUrl;
+            document.getElementById('configSheetId').value = APP_CONFIG.sheetId;
+            
+            updateKPIs();
+            renderDashboardCharts();
+            renderTable('admin');
+            renderTable('teachers');
+            renderTable('evaluations');
+            updateReportCounts();
+
+            // Close user dropdown on outside click
+            document.addEventListener('click', (e) => {
+                const btn = document.getElementById('userDropdownBtn');
+                const menu = document.getElementById('userDropdownMenu');
+                if (!btn.contains(e.target) && !menu.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+        });
+
+        // ============================================================
+        // 3. SIDEBAR & NAVIGATION
+        // ============================================================
+        function handleHamburgerClick() {
+            if (window.innerWidth >= 768) {
+                // Desktop: Collapse / Expand Sidebar smoothly
+                const sidebar = document.getElementById('sidebar');
+                const mainWrapper = document.getElementById('mainWrapper');
+                isDesktopCollapsed = !isDesktopCollapsed;
+
+                if (isDesktopCollapsed) {
+                    sidebar.classList.remove('w-64');
+                    sidebar.classList.add('w-20', 'sidebar-collapsed');
+                    mainWrapper.classList.remove('md:ml-64');
+                    mainWrapper.classList.add('md:ml-20');
+                } else {
+                    sidebar.classList.remove('w-20', 'sidebar-collapsed');
+                    sidebar.classList.add('w-64');
+                    mainWrapper.classList.remove('md:ml-20');
+                    mainWrapper.classList.add('md:ml-64');
+                }
+
+                // Redraw charts after CSS transition completes to ensure crisp sizing
+                setTimeout(() => {
+                    if (!document.getElementById('page-dashboard').classList.contains('hidden')) {
+                        renderDashboardCharts();
+                    }
+                }, 320);
+            } else {
+                toggleMobileSidebar();
+            }
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            const isHidden = sidebar.classList.contains('-translate-x-full');
+            if (isHidden) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function switchPage(pageId) {
+            // Update Page Sections
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`page-${pageId}`);
+            if (target) {
+                target.classList.remove('hidden');
+                target.classList.remove('animate-fade-in');
+                void target.offsetWidth; // trigger reflow
+                target.classList.add('animate-fade-in');
+            }
+
+            // Update Active Menu Item
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('bg-white/20', 'shadow-sm', 'font-medium');
+                btn.classList.add('font-normal');
+                if (btn.getAttribute('data-page') === pageId) {
+                    btn.classList.add('bg-white/20', 'shadow-sm', 'font-medium');
+                    btn.classList.remove('font-normal');
+                }
+            });
+
+            // Update Topbar Title
+            const titles = {
+                dashboard: ['Dashboard', 'ภาพรวมข้อมูลครูและผลการประเมิน กลุ่มบริหารวิชาการ'],
+                admin: ['จัดการข้อมูลผู้ดูแลระบบ', 'บริหารสิทธิ์และบัญชีผู้ใช้งานระดับ Admin'],
+                teachers: ['จัดการข้อมูลครู', 'ทะเบียนข้อมูลบุคลากรครู โรงเรียนท่าบ่อ'],
+                evaluations: ['ข้อมูลการประเมิน', 'บันทึกและติดตามผลการประเมินสมรรถนะครู'],
+                forms: ['แบบฟอร์มตั้งค่า/รายงาน', 'เชื่อมต่อ Google Sheets (JSONP) และส่งออกรายงาน']
+            };
+            document.getElementById('pageTitle').textContent = titles[pageId][0];
+            document.getElementById('pageSubtitle').textContent = titles[pageId][1];
+
+            // Close mobile sidebar after click
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('mobileOverlay').classList.add('hidden');
+            }
+
+            // Re-render charts cleanly on dashboard view
+            if (pageId === 'dashboard') {
+                updateKPIs();
+                renderDashboardCharts();
+            }
+        }
+
+        function toggleUserDropdown() {
+            document.getElementById('userDropdownMenu').classList.toggle('hidden');
+        }
+
+        function openProfileModal() {
+            document.getElementById('userDropdownMenu').classList.add('hidden');
+            Swal.fire({
+                title: 'แก้ไขโปรไฟล์ผู้ใช้',
+                html: `
+                    <div class="text-left space-y-3 mt-2">
+                        <div>
+                            <label class="text-xs font-medium text-slate-600">ชื่อที่แสดง</label>
+                            <input id="swalProfileName" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-xl text-sm" value="${document.getElementById('currentUserName').textContent}">
+                        </div>
+                        <div>
+                            <label class="text-xs font-medium text-slate-600">อีเมล</label>
+                            <input id="swalProfileEmail" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-xl text-sm" value="admin1@thabo.ac.th">
+                        </div>
+                    </div>
+                `,
+                confirmButtonText: 'บันทึก',
+                cancelButtonText: 'ยกเลิก',
+                showCancelButton: true,
+                confirmButtonColor: '#6366f1',
+                preConfirm: () => {
+                    const name = document.getElementById('swalProfileName').value.trim();
+                    if (!name) Swal.showValidationMessage('กรุณากรอกชื่อผู้ใช้');
+                    return name;
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('currentUserName').textContent = result.value;
+                    Swal.fire({ icon: 'success', title: 'อัปเดตโปรไฟล์สำเร็จ', timer: 1400, showConfirmButton: false });
+                }
+            });
+        }
+
+        function handleLogout() {
+            document.getElementById('userDropdownMenu').classList.add('hidden');
+            Swal.fire({
+                title: 'ต้องการออกจากระบบหรือไม่?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'ออกจากระบบ',
+                cancelButtonText: 'ยกเลิก'
+            }).then((res) => {
+                if (res.isConfirmed) {
+                    Swal.fire({ icon: 'success', title: 'ออกจากระบบเรียบร้อยแล้ว', timer: 1500, showConfirmButton: false });
+                }
+            });
+        }
+
+        // ============================================================
+        // 4. DASHBOARD KPIs & CHART.JS (WITH DESTROY PREVENTION)
+        // ============================================================
+        function updateKPIs() {
+            document.getElementById('kpiTeachers').textContent = DB.teachers.length;
+            document.getElementById('kpiAdmins').textContent = DB.admin.length;
+            document.getElementById('kpiEvaluations').textContent = DB.evaluations.length;
+            const totalScore = DB.evaluations.reduce((sum, e) => sum + Number(e.score || 0), 0);
+            const avg = DB.evaluations.length ? (totalScore / DB.evaluations.length).toFixed(1) : '0.0';
+            document.getElementById('kpiAvgScore').textContent = avg;
+        }
+
+        function updateReportCounts() {
+            document.getElementById('reportCountAdmin').textContent = DB.admin.length;
+            document.getElementById('reportCountTeachers').textContent = DB.teachers.length;
+            document.getElementById('reportCountEvaluations').textContent = DB.evaluations.length;
+        }
+
+        function renderDashboardCharts() {
+            // Destroy previous instances to prevent memory leak and stretching loop
+            if (chartInstances.deptBar) { chartInstances.deptBar.destroy(); }
+            if (chartInstances.evalPie) { chartInstances.evalPie.destroy(); }
+            if (chartInstances.trendLine) { chartInstances.trendLine.destroy(); }
+
+            // Compute averages per department
+            const deptScores = DEPARTMENTS.map(dept => {
+                const items = DB.evaluations.filter(e => e.department === dept);
+                if (!items.length) return 0;
+                return (items.reduce((s, x) => s + Number(x.score), 0) / items.length).toFixed(1);
+            });
+
+            // 1. Bar Chart
+            const ctxBar = document.getElementById('deptBarChart').getContext('2d');
+            chartInstances.deptBar = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: DEPARTMENTS.map(d => d.replace('และเทคโนโลยี', '').replace('และพลศึกษา', '')),
+                    datasets: [{
+                        label: 'คะแนนเฉลี่ย',
+                        data: deptScores,
+                        backgroundColor: [
+                            'rgba(99, 102, 241, 0.85)', 'rgba(139, 92, 246, 0.85)',
+                            'rgba(168, 85, 247, 0.85)', 'rgba(217, 70, 239, 0.85)',
+                            'rgba(236, 72, 153, 0.85)', 'rgba(244, 114, 182, 0.85)',
+                            'rgba(96, 165, 250, 0.85)', 'rgba(52, 211, 153, 0.85)'
+                        ],
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 2. Doughnut Chart
+            const levels = { 'ดีเยี่ยม': 0, 'ดีมาก': 0, 'ดี': 0, 'พอใช้': 0 };
+            DB.evaluations.forEach(e => {
+                if (levels[e.level] !== undefined) levels[e.level]++;
+            });
+            const ctxPie = document.getElementById('evalPieChart').getContext('2d');
+            chartInstances.evalPie = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(levels),
+                    datasets: [{
+                        data: Object.values(levels),
+                        backgroundColor: ['#6366f1', '#a855f7', '#f472b6', '#fbbf24'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: 'Prompt', size: 12 }, padding: 14 } }
+                    }
+                }
+            });
+
+            // 3. Trend Line Chart
+            const ctxLine = document.getElementById('trendLineChart').getContext('2d');
+            chartInstances.trendLine = new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: ['ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
+                    datasets: [{
+                        label: 'คะแนนประเมินเฉลี่ยรวม',
+                        data: [81.4, 83.2, 84.8, 86.1, 87.5, Number(document.getElementById('kpiAvgScore').textContent) || 88.2],
+                        borderColor: '#7c3aed',
+                        backgroundColor: 'rgba(124, 58, 237, 0.12)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#7c3aed',
+                        pointBorderWidth: 2,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true, position: 'top' }
+                    },
+                    scales: {
+                        y: { min: 65, max: 100, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // ============================================================
+        // 5. TAILWIND DATATABLES (SEARCH, SORT, PAGINATION)
+        // ============================================================
+        function handleSearch(type, val) {
+            tableState[type].search = val.toLowerCase().trim();
+            tableState[type].page = 1;
+            renderTable(type);
+        }
+
+        function handleSort(type, col) {
+            const st = tableState[type];
+            if (st.sortCol === col) {
+                st.sortDir = st.sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                st.sortCol = col;
+                st.sortDir = 'asc';
+            }
+            renderTable(type);
+        }
+
+        function goToPage(type, p) {
+            tableState[type].page = p;
+            renderTable(type);
+        }
+
+        function renderTable(type) {
+            const st = tableState[type];
+            let data = [...DB[type]];
+
+            // Search Filter
+            if (st.search) {
+                data = data.filter(row => Object.values(row).some(v => String(v).toLowerCase().includes(st.search)));
+            }
+
+            // Sort
+            data.sort((a, b) => {
+                let va = a[st.sortCol];
+                let vb = b[st.sortCol];
+                if (typeof va === 'number' && typeof vb === 'number') {
+                    return st.sortDir === 'asc' ? va - vb : vb - va;
+                }
+                return st.sortDir === 'asc'
+                    ? String(va).localeCompare(String(vb), 'th')
+                    : String(vb).localeCompare(String(va), 'th');
+            });
+
+            // Update Sort Icons
+            document.querySelectorAll(`[id^="sort-${type}-"]`).forEach(el => el.textContent = 'unfold_more');
+            const activeIcon = document.getElementById(`sort-${type}-${st.sortCol}`);
+            if (activeIcon) activeIcon.textContent = st.sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward';
+
+            // Pagination Slice
+            const total = data.length;
+            const totalPages = Math.max(1, Math.ceil(total / st.perPage));
+            if (st.page > totalPages) st.page = totalPages;
+
+            const startIdx = (st.page - 1) * st.perPage;
+            const endIdx = Math.min(startIdx + st.perPage, total);
+            const paged = data.slice(startIdx, endIdx);
+
+            // Showing Text
+            document.getElementById(`showing-${type}`).textContent = total === 0
+                ? 'Showing 0 to 0 of 0 entries'
+                : `Showing ${startIdx + 1} to ${endIdx} of ${total} entries`;
+
+            // Render Rows
+            const tbody = document.getElementById(`tbody-${type}`);
+            if (paged.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">ไม่พบข้อมูลที่ค้นหา</td></tr>`;
+            } else {
+                tbody.innerHTML = paged.map(row => {
+                    const realIdx = DB[type].findIndex(r => r.id === row.id);
+                    if (type === 'admin') {
+                        const badgeClass = row.status === 'ใช้งานปกติ' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+                        return `
+                            <tr class="hover:bg-indigo-50/40 transition-colors">
+                                <td class="px-4 py-3 font-medium text-indigo-700 whitespace-nowrap">${row.id}</td>
+                                <td class="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">${row.name}</td>
+                                <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${row.email}</td>
+                                <td class="px-4 py-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[11px] font-medium">${row.role}</span></td>
+                                <td class="px-4 py-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full ${badgeClass} text-[11px] font-medium">${row.status}</span></td>
+                                <td class="px-4 py-3 text-center whitespace-nowrap">
+                                    <button onclick="openCrudModal('admin', 'edit', ${realIdx})" class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 transition-colors" title="แก้ไข"><span class="material-icons text-base">edit</span></button>
+                                    <button onclick="deleteRecord('admin', ${realIdx})" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors" title="ลบ"><span class="material-icons text-base">delete</span></button>
+                                </td>
+                            </tr>`;
+                    } else if (type === 'teachers') {
+                        return `
+                            <tr class="hover:bg-indigo-50/40 transition-colors">
+                                <td class="px-4 py-3 font-medium text-indigo-700 whitespace-nowrap">${row.id}</td>
+                                <td class="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">${row.name}</td>
+                                <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${row.department}</td>
+                                <td class="px-4 py-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-medium">${row.position}</span></td>
+                                <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${row.phone}</td>
+                                <td class="px-4 py-3 text-center whitespace-nowrap">
+                                    <button onclick="openCrudModal('teachers', 'edit', ${realIdx})" class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 transition-colors" title="แก้ไข"><span class="material-icons text-base">edit</span></button>
+                                    <button onclick="deleteRecord('teachers', ${realIdx})" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors" title="ลบ"><span class="material-icons text-base">delete</span></button>
+                                </td>
+                            </tr>`;
+                    } else {
+                        const lvlBadge = row.level === 'ดีเยี่ยม' ? 'bg-indigo-100 text-indigo-700' : (row.level === 'ดีมาก' ? 'bg-purple-100 text-purple-700' : 'bg-pink-100 text-pink-700');
+                        return `
+                            <tr class="hover:bg-pink-50/40 transition-colors">
+                                <td class="px-4 py-3 font-medium text-pink-700 whitespace-nowrap">${row.id}</td>
+                                <td class="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">${row.teacherName}</td>
+                                <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${row.department}</td>
+                                <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${row.evaluator}</td>
+                                <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">${row.score}</td>
+                                <td class="px-4 py-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full ${lvlBadge} text-[11px] font-medium">${row.level}</span></td>
+                                <td class="px-4 py-3 text-center whitespace-nowrap">
+                                    <button onclick="openCrudModal('evaluations', 'edit', ${realIdx})" class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 transition-colors" title="แก้ไข"><span class="material-icons text-base">edit</span></button>
+                                    <button onclick="deleteRecord('evaluations', ${realIdx})" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors" title="ลบ"><span class="material-icons text-base">delete</span></button>
+                                </td>
+                            </tr>`;
+                    }
+                }).join('');
+            }
+
+            // Render Pagination Controls
+            const pagEl = document.getElementById(`pagination-${type}`);
+            let pagesHtml = '';
+            for (let p = 1; p <= totalPages; p++) {
+                const activeCls = p === st.page
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+                pagesHtml += `<button onclick="goToPage('${type}', ${p})" class="px-3 py-1.5 rounded-lg border text-xs font-medium transition-all ${activeCls}">${p}</button>`;
+            }
+
+            pagEl.innerHTML = `
+                <div class="text-xs text-slate-500">หน้า ${st.page} จาก ${totalPages}</div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button onclick="goToPage('${type}', ${Math.max(1, st.page - 1)})" ${st.page === 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 disabled:opacity-40 transition-all">Previous</button>
+                    ${pagesHtml}
+                    <button onclick="goToPage('${type}', ${Math.min(totalPages, st.page + 1)})" ${st.page === totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 disabled:opacity-40 transition-all">Next</button>
+                </div>
+            `;
+        }
+
+        // ============================================================
+        // 6. TAILWIND MODAL CRUD OPERATIONS
+        // ============================================================
+        function openCrudModal(type, mode, editIndex = -1) {
+            modalContext = { type, mode, editIndex };
+            const modal = document.getElementById('crudModal');
+            const title = document.getElementById('modalTitle');
+            const fields = document.getElementById('modalFields');
+            const data = mode === 'edit' ? DB[type][editIndex] : {};
+
+            const labelMap = { admin: 'ผู้ดูแลระบบ', teachers: 'ข้อมูลครู', evaluations: 'ข้อมูลการประเมิน' };
+            title.innerHTML = `<span class="material-icons text-lg">${mode === 'add' ? 'add_circle' : 'edit'}</span> ${mode === 'add' ? 'เพิ่ม' : 'แก้ไข'}${labelMap[type]}`;
+
+            const deptOptions = DEPARTMENTS.map(d => `<option value="${d}" ${data.department === d ? 'selected' : ''}>${d}</option>`).join('');
+
+            if (type === 'admin') {
+                const nextId = `ADM-${String(DB.admin.length + 1).padStart(3, '0')}`;
+                fields.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">รหัสผู้ดูแลระบบ</label>
+                        <input name="id" required value="${data.id || nextId}" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+                        <input name="name" required value="${data.name || ''}" placeholder="เช่น อ.สมชาย ใจดี" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">อีเมล</label>
+                        <input type="email" name="email" required value="${data.email || ''}" placeholder="example@thabo.ac.th" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">ระดับสิทธิ์</label>
+                            <select name="role" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs">
+                                <option ${data.role === 'Super Admin' ? 'selected' : ''}>Super Admin</option>
+                                <option ${data.role === 'Admin วิชาการ' ? 'selected' : ''}>Admin วิชาการ</option>
+                                <option ${data.role === 'Staff ผู้ช่วย' ? 'selected' : ''}>Staff ผู้ช่วย</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">สถานะ</label>
+                            <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs">
+                                <option ${data.status === 'ใช้งานปกติ' ? 'selected' : ''}>ใช้งานปกติ</option>
+                                <option ${data.status === 'ระงับชั่วคราว' ? 'selected' : ''}>ระงับชั่วคราว</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            } else if (type === 'teachers') {
+                const nextId = `TCH-${String(DB.teachers.length + 1).padStart(3, '0')}`;
+                fields.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">รหัสครู</label>
+                        <input name="id" required value="${data.id || nextId}" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+                        <input name="name" required value="${data.name || ''}" placeholder="เช่น นายกิตติศักดิ์ ภูริ" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">กลุ่มสาระการเรียนรู้</label>
+                        <select name="department" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs">${deptOptions}</select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">ตำแหน่ง/วิทยฐานะ</label>
+                            <select name="position" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs">
+                                <option ${data.position === 'ครูผู้ช่วย' ? 'selected' : ''}>ครูผู้ช่วย</option>
+                                <option ${data.position === 'ครู คศ.1' ? 'selected' : ''}>ครู คศ.1</option>
+                                <option ${data.position === 'ครู คศ.2 (ชำนาญการ)' ? 'selected' : ''}>ครู คศ.2 (ชำนาญการ)</option>
+                                <option ${data.position === 'ครู คศ.3 (ชำนาญการพิเศษ)' ? 'selected' : ''}>ครู คศ.3 (ชำนาญการพิเศษ)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">เบอร์โทรศัพท์</label>
+                            <input name="phone" required value="${data.phone || ''}" placeholder="081-xxx-xxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs">
+                        </div>
+                    </div>
+                `;
+            } else {
+                const nextId = `EVL-${String(DB.evaluations.length + 1).padStart(3, '0')}`;
+                fields.innerHTML = `
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">รหัสการประเมิน</label>
+                            <input name="id" required value="${data.id || nextId}" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-pink-500 outline-none text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">คะแนน (0-100)</label>
+                            <input type="number" name="score" min="0" max="100" required value="${data.score ?? 85}" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-pink-500 outline-none text-xs">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อครูผู้รับการประเมิน</label>
+                        <input name="teacherName" required value="${data.teacherName || ''}" placeholder="กรอกชื่อ-นามสกุลครู" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-pink-500 outline-none text-xs">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">กลุ่มสาระการเรียนรู้</label>
+                            <select name="department" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-pink-500 outline-none text-xs">${deptOptions}</select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">ผู้ประเมิน</label>
+                            <input name="evaluator" required value="${data.evaluator || 'ผอ.ธนวัฒน์ บริหารดี'}" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-pink-500 outline-none text-xs">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">ข้อเสนอแนะเพิ่มเติม</label>
+                        <textarea name="note" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-pink-500 outline-none text-xs" placeholder="ข้อเสนอแนะเพื่อพัฒนา...">${data.note || ''}</textarea>
+                    </div>
+                `;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCrudModal() {
+            const modal = document.getElementById('crudModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function submitCrudForm(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const record = Object.fromEntries(fd.entries());
+            const { type, mode, editIndex } = modalContext;
+
+            if (type === 'evaluations') {
+                record.score = Number(record.score);
+                record.level = record.score >= 90 ? 'ดีเยี่ยม' : (record.score >= 80 ? 'ดีมาก' : (record.score >= 70 ? 'ดี' : 'พอใช้'));
+            }
+
+            Swal.fire({
+                title: 'กำลังบันทึกข้อมูล...',
+                text: 'กำลังส่งข้อมูลไปยัง Google Sheets (JSONP)',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            const sheetNameMap = { admin: 'Admin', teachers: 'Teachers', evaluations: 'Evaluations' };
+            sendJSONP({
+                action: 'save',
+                sheetName: sheetNameMap[type],
+                sheetId: APP_CONFIG.sheetId,
+                data: JSON.stringify(record)
+            }, () => {
+                // Update local state
+                if (mode === 'add') {
+                    DB[type].unshift(record);
+                } else {
+                    DB[type][editIndex] = record;
+                }
+                closeCrudModal();
+                renderTable(type);
+                updateKPIs();
+                updateReportCounts();
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกข้อมูลสำเร็จ!',
+                    text: APP_CONFIG.gasUrl ? 'บันทึกข้อมูลลง Google Sheets เรียบร้อยแล้ว' : 'บันทึกข้อมูลจำลองสำเร็จ (ยังไม่ได้ตั้งค่า Web App URL)',
+                    timer: 1800,
+                    showConfirmButton: false
+                });
+            });
+        }
+
+        function deleteRecord(type, index) {
+            const item = DB[type][index];
+            Swal.fire({
+                title: 'ยืนยันการลบข้อมูล?',
+                text: `คุณต้องการลบรายการ "${item.id}" ใช่หรือไม่?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'ลบข้อมูล',
+                cancelButtonText: 'ยกเลิก'
+            }).then(res => {
+                if (res.isConfirmed) {
+                    DB[type].splice(index, 1);
+                    renderTable(type);
+                    updateKPIs();
+                    updateReportCounts();
+                    Swal.fire({ icon: 'success', title: 'ลบข้อมูลเรียบร้อย', timer: 1300, showConfirmButton: false });
+                }
+            });
+        }
+
+        // ============================================================
+        // 7. JSONP COMMUNICATION (NO IFRAME / NO CORS ISSUE)
+        // ============================================================
+        function sendJSONP(params, onSuccess, onError) {
+            if (!APP_CONFIG.gasUrl) {
+                // Simulate network delay if URL not configured yet
+                setTimeout(() => onSuccess({ status: 'mock', message: 'Saved locally' }), 450);
+                return;
+            }
+
+            const callbackName = 'gas_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+            const script = document.createElement('script');
+            const query = new URLSearchParams({ ...params, callback: callbackName }).toString();
+
+            const timeoutId = setTimeout(() => {
+                cleanup();
+                if (onError) onError(new Error('JSONP Timeout'));
+                else onSuccess({ status: 'timeout_fallback' });
+            }, 9000);
+
+            function cleanup() {
+                clearTimeout(timeoutId);
+                delete window[callbackName];
+                if (script.parentNode) script.parentNode.removeChild(script);
+            }
+
+            window[callbackName] = function(response) {
+                cleanup();
+                if (onSuccess) onSuccess(response);
+            };
+
+            script.onerror = function() {
+                cleanup();
+                if (onError) onError(new Error('JSONP Request Error'));
+                else onSuccess({ status: 'error_fallback' });
+            };
+
+            script.src = `${APP_CONFIG.gasUrl}${APP_CONFIG.gasUrl.includes('?') ? '&' : '?'}${query}`;
+            document.body.appendChild(script);
+        }
+
+        function saveGasConfig(e) {
+            e.preventDefault();
+            APP_CONFIG.gasUrl = document.getElementById('configGasUrl').value.trim();
+            APP_CONFIG.sheetId = document.getElementById('configSheetId').value.trim();
+            localStorage.setItem('tb_gas_url', APP_CONFIG.gasUrl);
+            localStorage.setItem('tb_sheet_id', APP_CONFIG.sheetId);
+            Swal.fire({ icon: 'success', title: 'บันทึกการตั้งค่าแล้ว', timer: 1400, showConfirmButton: false });
+        }
+
+        function testGasConnection() {
+            if (!APP_CONFIG.gasUrl) {
+                Swal.fire({ icon: 'warning', title: 'กรุณาระบุ Web App URL ก่อนทดสอบ' });
+                return;
+            }
+            Swal.fire({ title: 'กำลังทดสอบเชื่อมต่อ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            sendJSONP({ action: 'ping', sheetId: APP_CONFIG.sheetId }, (res) => {
+                if (res && res.status === 'success') {
+                    Swal.fire({ icon: 'success', title: 'เชื่อมต่อสำเร็จ!', text: res.message || 'พร้อมรับ-ส่งข้อมูลกับ Google Sheets' });
+                } else {
+                    Swal.fire({ icon: 'info', title: 'การตอบกลับจากเซิร์ฟเวอร์', text: JSON.stringify(res) });
+                }
+            }, () => {
+                Swal.fire({ icon: 'error', title: 'เชื่อมต่อไม่สำเร็จ', text: 'โปรดตรวจสอบ URL และสิทธิ์การ Deploy (Everyone)' });
+            });
+        }
+
+        function syncFromSheet(sheetName) {
+            if (!APP_CONFIG.gasUrl) {
+                Swal.fire({ icon: 'info', title: 'ยังไม่ได้ตั้งค่า Web App URL', text: 'กรุณาตั้งค่าที่เมนู "แบบฟอร์มตั้งค่า/รายงาน" ก่อนดึงข้อมูลจริง' });
+                return;
+            }
+            Swal.fire({ title: `กำลังดึงข้อมูลจากชีต ${sheetName}...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            sendJSONP({ action: 'read', sheetName, sheetId: APP_CONFIG.sheetId }, (res) => {
+                if (res && res.status === 'success' && Array.isArray(res.data)) {
+                    const key = sheetName.toLowerCase();
+                    if (res.data.length > 0) DB[key] = res.data;
+                    renderTable(key);
+                    updateKPIs();
+                    updateReportCounts();
+                    Swal.fire({ icon: 'success', title: 'ซิงค์ข้อมูลสำเร็จ', text: `โหลดข้อมูล ${res.data.length} รายการ`, timer: 1600, showConfirmButton: false });
+                } else {
+                    Swal.fire({ icon: 'warning', title: 'ไม่พบข้อมูลหรือชีตว่าง', text: 'ใช้ข้อมูลตัวอย่างที่มีอยู่ต่อไป' });
+                }
+            });
+        }
+
+        // ============================================================
+        // 8. EXPORT CSV (UTF-8 WITH BOM FOR THAI EXCEL)
+        // ============================================================
+        function exportCSV(type) {
+            const rows = DB[type];
+            if (!rows.length) return;
+            const headers = Object.keys(rows[0]);
+            const csvContent = '\uFEFF' + [
+                headers.join(','),
+                ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `thabo_${type}_report.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
