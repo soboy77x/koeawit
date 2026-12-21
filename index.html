@@ -1,0 +1,137 @@
+/**
+ * ============================================================
+ * Google Apps Script (Backend JSONP)
+ * ระบบบริหารจัดการข้อมูลครูและการประเมิน | โรงเรียนท่าบ่อ
+ * ============================================================
+ * วิธีติดตั้ง:
+ * 1. เปิด Google Sheets -> ส่วนขยาย (Extensions) -> Apps Script
+ * 2. วางโค้ดนี้ลงในไฟล์ Code.gs แล้วกดบันทึก
+ * 3. กด "ทำให้ใช้งานได้" (Deploy) -> "การทำให้ใช้งานได้รายการใหม่" (New deployment)
+ * 4. เลือกประเภทเป็น "เว็บแอป" (Web app)
+ *    - ดำเนินการในฐานะ: ฉัน (Me)
+ *    - ผู้ที่มีสิทธิ์เข้าถึง: ทุกคน (Anyone)
+ * 5. นำ Web App URL และ Sheet ID ไปกรอกในเมนู "แบบฟอร์มตั้งค่า/รายงาน"
+ */
+
+// กำหนดโครงสร้างหัวตาราง (Header Row) อัตโนมัติสำหรับทั้ง 3 ชีต
+const SHEET_HEADERS = {
+  Admin: ['id', 'name', 'email', 'role', 'status', 'updatedAt'],
+  Teachers: ['id', 'name', 'department', 'position', 'phone', 'updatedAt'],
+  Evaluations: ['id', 'teacherName', 'department', 'evaluator', 'score', 'level', 'note', 'updatedAt']
+};
+
+/**
+ * รับคำขอแบบ GET (รองรับ JSONP เพื่อหลีกเลี่ยงปัญหา CORS)
+ */
+function doGet(e) {
+  const params = e.parameter || {};
+  const callback = params.callback || 'callback';
+  const action = params.action || 'ping';
+  const sheetId = params.sheetId;
+  const sheetName = params.sheetName || 'Teachers';
+
+  let result = { status: 'error', message: 'Unknown action' };
+
+  try {
+    // เปิด Spreadsheet ตาม Sheet ID หรือใช้ไฟล์ปัจจุบันที่ผูกไว้
+    const ss = sheetId ? SpreadsheetApp.openById(sheetId) : SpreadsheetApp.getActiveSpreadsheet();
+
+    // ตรวจสอบและสร้างชีตพร้อมชื่อคอลัมน์อัตโนมัติ (ถ้ายังไม่มี)
+    ensureAllSheetsExist(ss);
+
+    if (action === 'ping') {
+      result = { status: 'success', message: 'เชื่อมต่อ Google Sheets สำเร็จและตรวจสอบหัวคอลัมน์เรียบร้อยแล้ว' };
+    } 
+    else if (action === 'read') {
+      const sheet = ss.getSheetByName(sheetName);
+      const data = readSheetAsObjects(sheet);
+      result = { status: 'success', sheetName: sheetName, data: data };
+    } 
+    else if (action === 'save') {
+      const payload = JSON.parse(params.data || '{}');
+      const sheet = getOrCreateSheet(ss, sheetName);
+      const headers = SHEET_HEADERS[sheetName] || Object.keys(payload);
+      
+      payload.updatedAt = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+
+      // ตรวจสอบว่ามี ID ซ้ำหรือไม่ (ถ้ามีให้อัปเดตแถวเดิม, ถ้าไม่มีให้เพิ่มแถวใหม่)
+      const values = sheet.getDataRange().getValues();
+      let rowIndex = -1;
+      for (let i = 1; i < values.length; i++) {
+        if (String(values[i][0]) === String(payload.id)) {
+          rowIndex = i + 1; // 1-based index
+          break;
+        }
+      }
+
+      const rowData = headers.map(h => payload[h] !== undefined ? payload[h] : '');
+
+      if (rowIndex > 0) {
+        sheet.getRange(rowIndex, 1, 1, headers.length).setValues([rowData]);
+        result = { status: 'success', mode: 'update', id: payload.id };
+      } else {
+        sheet.appendRow(rowData);
+        result = { status: 'success', mode: 'insert', id: payload.id };
+      }
+    }
+  } catch (err) {
+    result = { status: 'error', message: err.toString() };
+  }
+
+  // ส่งคืนผลลัพธ์ในรูปแบบ JSONP
+  return ContentService
+    .createTextOutput(`${callback}(${JSON.stringify(result)})`)
+    .setMimeType(ContentService.MimeType.JAVASCRIPT);
+}
+
+/**
+ * ตรวจสอบว่าทั้ง 3 ชีต (Admin, Teachers, Evaluations) มีการสร้างและมี Header Row แล้วหรือยัง
+ */
+function ensureAllSheetsExist(ss) {
+  Object.keys(SHEET_HEADERS).forEach(name => {
+    getOrCreateSheet(ss, name);
+  });
+}
+
+/**
+ * ดึงชีตตามชื่อ หากยังไม่มีให้สร้างใหม่พร้อม Header Row อัตโนมัติ
+ */
+function getOrCreateSheet(ss, sheetName) {
+  let sheet = ss.getSheetByName(sheetName);
+  const headers = SHEET_HEADERS[sheetName];
+
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+  }
+
+  // หากแถวแรกยังว่าง ให้สร้างชื่อคอลัมน์ (Header Row)
+  if (sheet.getLastRow() === 0 && headers) {
+    sheet.appendRow(headers);
+    const headerRange = sheet.getRange(1, 1, 1, headers.length);
+    headerRange.setFontWeight('bold');
+    headerRange.setBackground('#4f46e5');
+    headerRange.setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+  }
+
+  return sheet;
+}
+
+/**
+ * แปลงข้อมูลในชีตเป็น Array ของ Object
+ */
+function readSheetAsObjects(sheet) {
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0];
+  const rows = [];
+
+  for (let i = 1; i < values.length; i++) {
+    const obj = {};
+    headers.forEach((h, idx) => {
+      obj[h] = values[i][idx];
+    });
+    rows.push(obj);
+  }
+  return rows;
+}
